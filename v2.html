@@ -170,7 +170,7 @@
   body.pdf-mode .sheet [contenteditable]:empty::before { content: ""; }
   body.pdf-mode .sheet .w { background-color: transparent !important; box-shadow: none !important; }
   body.pdf-mode .pick-date, body.pdf-mode .next-status, body.pdf-mode .fs-prev, body.pdf-mode #btn-fs-card,
-  body.pdf-mode #s-draws, body.pdf-mode .fs-channel, body.pdf-mode .fs-healcard { display: none !important; }
+  body.pdf-mode #s-draws, body.pdf-mode .fs-channel, body.pdf-mode .fs-healcard, body.pdf-mode .fs-card-btns { display: none !important; }
   body.reading .client-bar, body.reading .cal-panel, body.reading .series-bar { display: none !important; }
   /* ---------- これまでのセッション ---------- */
   .series-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: -6px 0 16px; font-size: 13px; }
@@ -234,6 +234,9 @@
   .fs-card { flex-wrap: wrap; }
   .fs-card .card-name { justify-content: center; }
   #btn-fs-card, #btn-fs-heal { white-space: nowrap; }
+  /* 「選び直す」の下に「カードと言葉を見る」（鑑定士の画面だけ。印刷・PDF には出ない） */
+  .fs-card-btns { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .fs-card-btns .btn { white-space: nowrap; }
   .fs-healcard { min-height: 0; border-style: dashed; border-color: #C9A7F2; margin: 2px 0; }
   .fs-prev { border: 1px dashed #9DB3D3; background: #F3F7FC; padding: 6px 10px; margin-bottom: 10px; font-size: 12px; }
   .fs-prev-head { font-weight: 700; color: #2A4F86; margin-bottom: 2px; }
@@ -253,7 +256,7 @@
   .prev-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
   .prev-tabs button { padding: 3px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; cursor: pointer; font-size: 13px; }
   .prev-tabs button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
-  .prev-body { max-height: 560px; overflow: auto; font-size: 12.5px; padding: 14px 16px; }
+  .prev-body { overflow: visible; font-size: 12.5px; padding: 14px 16px; }
   .prev-body h3 { margin: 0 0 8px; font-size: 15px; text-align: center; color: #3B3560; }
   .prev-body .pv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
   .prev-body .pv-chart svg { width: 100%; max-width: 280px; display: block; margin: 0 auto; }
@@ -264,7 +267,10 @@
   .prev-body .empty { color: #AAA; }
   .prev-actions { margin-top: 8px; text-align: right; }
   .now-head { font-size: 17px; margin: 4px 0 10px; }
-  @media (max-width: 640px) { .prev-body .pv-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 640px) {
+    .prev-body .pv-grid { grid-template-columns: minmax(0, 1fr); }
+    .prev-body .pv-chart svg { max-width: 220px; }
+  }
 
   /* ---------- カレンダー ---------- */
   .cal-panel { margin-bottom: 18px; }
@@ -419,6 +425,12 @@
   .sheet .lines.l3 { height: 82px; }
   .sheet .lines.l4 { height: 108px; }
   .sheet .lines.l5 { height: 134px; }
+  /* 表のマス以外（2回目以降のシートなど）は、たくさん書いたら枠ごと伸びるように */
+  .sheet div.lines.w { height: auto; }
+  .sheet div.lines.l2 { min-height: 56px; }
+  .sheet div.lines.l3 { min-height: 82px; }
+  .sheet div.lines.l4 { min-height: 108px; }
+  .sheet div.lines.l5 { min-height: 134px; }
   .next-status { flex: none; font-size: 11px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
   .next-status.ok { background: #E3F5F1; color: #22715F; }
   .next-status.ng { background: #FBE9EE; color: #A23E57; }
@@ -733,7 +745,7 @@
           <div class="fs-track" id="fs-track"><i class="mk before" id="mk-before" hidden></i><i class="mk after" id="mk-after" hidden></i></div>
           <div class="fs-score">ヒーリング前　<span class="w one num" contenteditable="true" data-f="before" inputmode="numeric" data-ph="　"></span> 点</div>
           <div class="fs-heal">⬇ Healing</div>
-          <div class="fs-card fs-healcard" id="fs-heal-card"><span class="fs-card-no" id="fs-heal-no"></span><button type="button" class="btn small" id="btn-fs-heal">ヒーリングの数字を選ぶ</button></div>
+          <div class="fs-card fs-healcard" id="fs-heal-card"><span class="fs-card-no" id="fs-heal-no"></span><span class="fs-card-btns"><button type="button" class="btn small" id="btn-fs-heal">ヒーリングの数字を選ぶ</button><button type="button" class="btn small ghost" id="fs-heal-view" hidden>カードと言葉を見る</button></span></div>
           <div class="fs-score after">ヒーリング後　<span class="w one num" contenteditable="true" data-f="after" inputmode="numeric" data-ph="　"></span> 点</div>
         </div>
       </div>
@@ -752,7 +764,7 @@
       <div class="fs-box fs-two fs-channel">
         <div>
           <div class="fs-row"><span class="fs-label">チャネリングメッセージ</span></div>
-          <div class="fs-card" id="fs-card"><span class="fs-card-no" id="fs-card-no"></span><button type="button" class="btn small" id="btn-fs-card">数字を選ぶ</button></div>
+          <div class="fs-card" id="fs-card"><span class="fs-card-no" id="fs-card-no"></span><span class="fs-card-btns"><button type="button" class="btn small" id="btn-fs-card">数字を選ぶ</button><button type="button" class="btn small ghost" id="fs-card-view" hidden>カードと言葉を見る</button></span></div>
         </div>
         <div class="w lines l5" contenteditable="true" data-f="message" data-ph="チャネリングメッセージ"></div>
       </div>
@@ -2719,9 +2731,10 @@ function prevSheetHTML(c) {
     return head + `<div class="pv-grid">
       <div>${pvRows([...base, ["お悩み・課題", info.concern],
         ["診断結果", done ? `${total} / ${AXES.length * MAX_PER_AXIS} 点（${list.map(x => x.label + x.score).join("・")}）` : "（チェックの途中）"],
-        ["ヒーリング", cardNameText((c.draws || {}).healing, true)], ["チャネリング", cardNameText((c.draws || {}).channeling, true)]])}</div>
+        ["ヒーリング", cardNameText((c.draws || {}).healing, true)], ["チャネリング", cardNameText((c.draws || {}).channeling, true)],
+        ["理想・ビジョン", [n.dream, n.vision].filter(Boolean).join("\n")], ["次回までのチャレンジ", n.challenge], ["次回ご予約日", n.next]])}</div>
       <div class="pv-chart"><svg viewBox="0 0 400 380" role="img" aria-label="前回の六芒星チャート">${chartSVG(list)}</svg></div>
-    </div>` + pvRows([["理想・ビジョン", [n.dream, n.vision].filter(Boolean).join("\n")], ["次回までのチャレンジ", n.challenge], ["次回ご予約日", n.next]]);
+    </div>`;
   }
   const f = c.follow || {};
   return head + pvRows([...base,
@@ -2763,12 +2776,14 @@ $("btn-open-prev").addEventListener("click", () => { if (prevViewId) switchClien
 function renderFollowHeal() {
   const c = deckCard((state.follow || {}).healCard);
   $("fs-heal-no").innerHTML = c ? cardNameHTML(c.no) : "";
-  $("btn-fs-heal").textContent = c ? "選び直す" : "ヒーリングの数字を選ぶ";
+  $("btn-fs-heal").textContent = c ? "数字を選び直す" : "ヒーリングの数字を選ぶ";
+  $("fs-heal-view").hidden = !c;
 }
 function renderFollowCard() {
   const c = deckCard((state.follow || {}).card);
   $("fs-card-no").innerHTML = c ? cardNameHTML(c.no) : "";
-  $("btn-fs-card").textContent = c ? "選び直す" : "数字を選ぶ";
+  $("btn-fs-card").textContent = c ? "数字を選び直す" : "数字を選ぶ";
+  $("fs-card-view").hidden = !c;
 }
 function renderScale() {
   const f = state.follow || {};
@@ -2823,6 +2838,8 @@ $("fs-marks").addEventListener("click", e => {
   document.querySelectorAll("#fs-marks button").forEach(x => x.setAttribute("aria-checked", String(state.follow.mark === x.dataset.mark)));
   save();
 });
+$("fs-heal-view").addEventListener("click", () => { if (state.follow.healCard) openSlide(state.follow.healCard, "ヒーリング"); });
+$("fs-card-view").addEventListener("click", () => { if (state.follow.card) openSlide(state.follow.card, "チャネリング"); });
 $("btn-fs-heal").addEventListener("click", () => {
   openPicker("1〜33の中から好きな数字をお選びください。", state.follow.healCard || 0, no => {
     state.follow.healCard = no || undefined;
