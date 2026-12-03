@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#FFF6FA">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Comfortaa:wght@700&family=Dancing+Script:wght@600;700&display=swap">
 <style>
   /* Flow: お客様情報 → 30枚のカードに YES/NO → 六芒星チェックシート（印刷可） */
   /* 白を基調に、パールのような淡い虹色とキラキラ（いつも明るい白の画面） */
@@ -147,7 +147,10 @@
   .msg-dlg::backdrop { background: rgba(20, 15, 10, .45); }
   .msg-dlg p { margin: 0 0 14px; white-space: pre-wrap; }
   .msg-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-  .send-dlg { width: min(620px, calc(100vw - 24px)); }
+  .send-dlg { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding-bottom: 0; }
+  /* 下のボタンは、画面が小さくてもいつも見えるように下に固定 */
+  .send-dlg .msg-actions { position: sticky; bottom: 0; background: #fff; padding: 10px 0 14px; margin: 0 -2px; border-top: 1px solid var(--line); }
+  @media (max-width: 560px) { .send-dlg textarea { height: 9.5em; } .send-dlg .send-lead { font-size: 12px; } }
   .send-dlg h2 { margin: 0 0 6px; font-size: 17px; }
   .send-lead { font-size: 13px; color: var(--muted); }
   .send-dlg textarea {
@@ -159,13 +162,15 @@
   .send-img-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   .send-img-actions .note { margin: 0; }
   @media (max-width: 480px) { .send-img-box { grid-template-columns: 110px minmax(0, 1fr); } }
+  .send-dlg .send-done:empty { display: none; }
+  .send-dlg .send-done { flex-basis: 100%; }
   .send-done { white-space: pre-wrap; font-size: 13px; color: var(--yes); min-height: 1.4em; margin: 0 0 8px !important; }
   /* PDF を作るときだけ、印刷と同じ見た目にする */
   body.pdf-mode .sheet { box-shadow: none; padding: 0 2px; border-radius: 0; }
   body.pdf-mode .sheet [contenteditable]:empty::before { content: ""; }
   body.pdf-mode .sheet .w { background-color: transparent !important; box-shadow: none !important; }
   body.pdf-mode .pick-date, body.pdf-mode .next-status, body.pdf-mode .fs-prev, body.pdf-mode #btn-fs-card,
-  body.pdf-mode #s-draws, body.pdf-mode .fs-channel { display: none !important; }
+  body.pdf-mode #s-draws, body.pdf-mode .fs-channel, body.pdf-mode .fs-healcard { display: none !important; }
   body.reading .client-bar, body.reading .cal-panel, body.reading .series-bar { display: none !important; }
   /* ---------- これまでのセッション ---------- */
   .series-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: -6px 0 16px; font-size: 13px; }
@@ -225,7 +230,11 @@
   .fs-challenges span.w { flex: 1; }
   .fs-challenges .fl { color: #E0603A; font-size: 16px; }
   .fs-card { border: 1px solid #333; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px; }
-  .fs-card-no { font-size: 28px; font-weight: 700; }
+  .fs-card-no { font-size: 22px; font-weight: 700; text-align: center; }
+  .fs-card { flex-wrap: wrap; }
+  .fs-card .card-name { justify-content: center; }
+  #btn-fs-card, #btn-fs-heal { white-space: nowrap; }
+  .fs-healcard { min-height: 0; border-style: dashed; border-color: #C9A7F2; margin: 2px 0; }
   .fs-prev { border: 1px dashed #9DB3D3; background: #F3F7FC; padding: 6px 10px; margin-bottom: 10px; font-size: 12px; }
   .fs-prev-head { font-weight: 700; color: #2A4F86; margin-bottom: 2px; }
   .fs-prev-body div { white-space: pre-wrap; }
@@ -331,6 +340,21 @@
   body.reading main { padding-top: 12px; }
   body.reading .progress { margin-bottom: 10px; }
   body.reading .answer-row { margin-top: 14px; }
+  /* スマホを横向きにしたとき：カードを左、ボタンを右に並べて1画面に収める */
+  @media (orientation: landscape) and (max-height: 560px) {
+    body.reading .topbar { padding-top: 6px; padding-bottom: 6px; }
+    body.reading .brand { font-size: 20px; }
+    #screen-card:not([hidden]) {
+      display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 24px; align-items: center;
+    }
+    #screen-card .progress { grid-column: 1 / -1; }
+    #screen-card .stage { grid-row: 2 / span 3; }
+    #screen-card .tcard { width: calc((100dvh - 150px) * 5 / 7); max-width: 300px; }
+    #screen-card .answer-row { margin: 0; max-width: none; align-self: end; }
+    #screen-card .reading-nav { margin-top: 8px; }
+    #screen-card .answer { padding: 10px; }
+    #screen-card .keys { display: none; }
+  }
   .answer {
     padding: 16px 10px; border-radius: 16px; border: 2px solid var(--line); background: var(--panel);
     font-size: 20px; font-weight: 700; cursor: pointer; letter-spacing: .08em;
@@ -338,11 +362,17 @@
   .answer small { display: block; font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
   .answer.yes { color: var(--yes); }
   .answer.no { color: var(--no); }
-  .answer.yes:hover, .answer.yes.on { border-color: var(--yes); background: var(--yes-soft); }
-  .answer.no:hover, .answer.no.on { border-color: var(--no); background: var(--no-soft); }
+  /* 選んだ答えだけ色を付ける。マウスを乗せたときの色はパソコンだけ（スマホは押したあとも色が残ってしまうため） */
+  .answer.yes.on { border-color: var(--yes); background: var(--yes-soft); }
+  .answer.no.on { border-color: var(--no); background: var(--no-soft); }
+  @media (hover: hover) {
+    .answer.yes:hover { border-color: var(--yes); background: var(--yes-soft); }
+    .answer.no:hover { border-color: var(--no); background: var(--no-soft); }
+    .answer.unsure:hover { border-color: #9A94A8; background: #F1EFF5; color: var(--ink); }
+  }
   /* わからない：YES・NO の下に横いっぱい（点数には入らない） */
   .answer.unsure { grid-column: 1 / -1; color: var(--muted); font-size: 17px; padding: 10px; }
-  .answer.unsure:hover, .answer.unsure.on { border-color: #9A94A8; background: #F1EFF5; color: var(--ink); }
+  .answer.unsure.on { border-color: #9A94A8; background: #F1EFF5; color: var(--ink); }
   .reading-nav { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
   .keys { text-align: center; font-size: 12px; color: var(--muted); margin-top: 10px; }
   kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-family: inherit; background: var(--panel); }
@@ -418,11 +448,18 @@
   }
   .result-tabs button small { margin-left: 4px; font-size: 12px; font-weight: 500; }
   @media (max-width: 560px) {
-    .result-tabs button { font-size: 13px; line-height: 1.3; }
+    .result-tabs button { font-size: 13px; line-height: 1.3; letter-spacing: 0; word-break: keep-all; }
     .result-tabs button small { display: block; margin: 0; }
   }
   .result-tabs button[aria-selected="true"] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); border-bottom: 2px solid var(--accent-soft); }
   #screen-result[data-tab="sheet"] #draw-panel { display: none; }
+  #screen-result:not([data-tab="sheet"]) .result-actions { display: none; }
+  #screen-result:not([data-tab="sheet"]) .draw-slot h3 { display: none; }
+  #draw-lead:empty { display: none; }
+  .draw-panel .lead#draw-lead { font-size: 17px; color: var(--ink); font-weight: 700; text-align: center; }
+  /* ページの中に 1〜33 の数字だけを並べる（まず番号を選ぶ） */
+  .pick-inline { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 10px; width: 100%; max-width: 560px; }
+  .pick-inline:empty { display: none; }
   #screen-result:not([data-tab="sheet"]) #sheet,
   #screen-result:not([data-tab="sheet"]) #hint-check,
   #screen-result:not([data-tab="sheet"]) .answers-panel { display: none; }
@@ -471,14 +508,14 @@
     .sheet .w, .sheet .w:focus { background-color: transparent !important; box-shadow: none !important; }
     .pick-date, .next-status, .slide-dlg { display: none !important; }
     /* お客様に渡す紙には、ヒーリング・チャネリングは載せない（鑑定士の画面だけ） */
-    #s-draws, .fs-channel { display: none !important; }
+    #s-draws, .fs-channel, .fs-healcard { display: none !important; }
     /* お客様に渡す1枚：シートは必ずA4の1ページに収める（縮める倍率は印刷の直前に計算） */
     .sheet { zoom: var(--fit, 1); break-inside: avoid; page-break-inside: avoid; margin: 0; }
     .sheet ~ *, #sent-note { display: none !important; }
     .fs-prev { display: none !important; }
   }
   body.measuring .sheet .pick-date, body.measuring .sheet .fs-prev, body.measuring #btn-fs-card,
-  body.measuring #s-draws, body.measuring .fs-channel { display: none !important; }
+  body.measuring #s-draws, body.measuring .fs-channel, body.measuring .fs-healcard { display: none !important; }
   /* ---------- ヒーリング・チャネリングのカード選び ---------- */
   .draw-panel { margin-bottom: 18px; }
   .draw-panel h2 { font-size: 17px; margin: 0 0 4px; }
@@ -487,14 +524,14 @@
   .draw-slot { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
   .draw-slot h3 { margin: 0; font-size: 15px; color: var(--accent); letter-spacing: .06em; }
   .draw-no {
-    font-size: 40px; font-weight: 700; color: var(--accent); line-height: 1.1; min-width: 3em; padding: 8px 16px;
+    font-size: clamp(26px, 8.5vw, 40px); font-weight: 700; color: var(--accent); line-height: 1.1; min-width: 3em; max-width: 100%; padding: 8px 16px;
     border: 1px solid var(--line); border-radius: 14px; background: var(--bg); cursor: pointer; font-variant-numeric: tabular-nums;
   }
   .draw-no small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 2px; }
   /* 番号の選択 */
   .picker {
     width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--line);
-    border-radius: 16px; background: var(--panel); color: var(--ink);
+    border-radius: 16px; background: #fff; color: var(--ink);
   }
   .picker::backdrop { background: rgba(20, 15, 10, .55); }
   .picker-head {
@@ -502,7 +539,12 @@
     padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
   }
   .picker-head h2 { margin: 0 auto 0 0; font-size: 17px; }
-  .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 14px 16px 18px; }
+  .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 10px; padding: 16px 16px 20px; background: #fff; }
+  .picker-head { background: #fff; }
+  .pick.num-only {
+    min-height: 0; aspect-ratio: 1; align-items: center; justify-content: center; padding: 0;
+    font-size: 22px; font-weight: 700; color: var(--accent); border-radius: 50%; font-variant-numeric: tabular-nums;
+  }
   .pick {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border: 1px solid var(--line);
     border-radius: 10px; background: var(--bg); cursor: pointer; text-align: left; min-height: 64px;
@@ -540,8 +582,16 @@
     .slide img { max-width: 220px; margin: 0 auto; }
   }
   @media (max-width: 560px) { .draw-grid { grid-template-columns: minmax(0, 1fr); } }
-  .sheet .draw-cell b { font-weight: 700; }
-  .sheet .draw-cell span { display: block; font-size: 12px; color: #444; white-space: pre-wrap; margin-top: 2px; }
+  /* 番号とカードの英語名を、かわいい丸文字＋筆記体で（例：20 Peace） */
+  .card-name { display: inline-flex; align-items: baseline; gap: .35em; white-space: nowrap; }
+  .card-name .n { font-family: "Comfortaa", "Zen Kaku Gothic New", sans-serif; font-weight: 700; color: #C25F86; }
+  .card-name .t { font-family: "Dancing Script", "Comfortaa", cursive; font-weight: 700; color: #7D5A97; font-size: 1.25em; }
+  /* 資料の短い言葉は、名前のあとに */
+  .card-name .ja { font-family: "Zen Kaku Gothic New", sans-serif; font-weight: 700; color: #6F6A7E; font-size: .8em; margin-left: .2em; }
+  .card-name { flex-wrap: wrap; white-space: normal; }
+  .draw-no .card-name { justify-content: center; flex-wrap: wrap; white-space: normal; }
+  .draw-no .card-name .ja { flex-basis: 100%; text-align: center; margin: 4px 0 0; font-size: 18px; }
+  .sheet .draw-cell { font-size: 18px; vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -599,7 +649,7 @@
   <!-- 1. お客様情報 -->
   <section id="screen-start">
     <h1>スピリチュアルバランスチェック</h1>
-    <p class="lead">30枚のカードを1枚ずつ表示します。当てはまれば「YES」、当てはまらなければ「NO」を選んでください。YESの数を六芒星シートに点数化します。</p>
+    <p class="lead">30枚のカードを1枚ずつ表示します。当てはまれば「YES」、当てはまらなければ「NO」、どちらとも言えなければ「わからない」を選んでください。YESの数を六芒星シートに点数化します。</p>
     <div class="panel">
       <div class="form-grid">
         <label class="field">日時<input id="f-date" type="date"></label>
@@ -683,6 +733,7 @@
           <div class="fs-track" id="fs-track"><i class="mk before" id="mk-before" hidden></i><i class="mk after" id="mk-after" hidden></i></div>
           <div class="fs-score">ヒーリング前　<span class="w one num" contenteditable="true" data-f="before" inputmode="numeric" data-ph="　"></span> 点</div>
           <div class="fs-heal">⬇ Healing</div>
+          <div class="fs-card fs-healcard" id="fs-heal-card"><span class="fs-card-no" id="fs-heal-no"></span><button type="button" class="btn small" id="btn-fs-heal">ヒーリングの数字を選ぶ</button></div>
           <div class="fs-score after">ヒーリング後　<span class="w one num" contenteditable="true" data-f="after" inputmode="numeric" data-ph="　"></span> 点</div>
         </div>
       </div>
@@ -701,7 +752,7 @@
       <div class="fs-box fs-two fs-channel">
         <div>
           <div class="fs-row"><span class="fs-label">チャネリングメッセージ</span></div>
-          <div class="fs-card" id="fs-card"><span class="fs-card-no" id="fs-card-no"></span><button type="button" class="btn small" id="btn-fs-card">番号を選ぶ</button></div>
+          <div class="fs-card" id="fs-card"><span class="fs-card-no" id="fs-card-no"></span><button type="button" class="btn small" id="btn-fs-card">数字を選ぶ</button></div>
         </div>
         <div class="w lines l5" contenteditable="true" data-f="message" data-ph="チャネリングメッセージ"></div>
       </div>
@@ -738,6 +789,13 @@
 
   <!-- 3. チェックシート -->
   <section id="screen-result" data-tab="sheet" hidden>
+    <!-- タブ：押すとチェックシート・ヒーリング・チャネリングのページに切り替わる -->
+    <div class="result-tabs" role="tablist" aria-label="結果のページ">
+      <button type="button" role="tab" data-tab="sheet" aria-selected="true">チェックシート</button>
+      <button type="button" role="tab" data-tab="healing" aria-selected="false">ヒーリング<small id="tab-healing-no"></small></button>
+      <button type="button" role="tab" data-tab="channeling" aria-selected="false">チャネリング<small id="tab-channeling-no"></small></button>
+    </div>
+
     <div class="result-actions">
       <button class="btn primary" id="btn-print">お客様用に印刷（A4・1枚）</button>
       <button class="btn" id="btn-pdf">PDFで保存</button>
@@ -747,28 +805,23 @@
       <button class="btn ghost" id="btn-new">＋ 次のお客様へ</button>
     </div>
 
-    <!-- タブ：押すとチェックシート・ヒーリング・チャネリングのページに切り替わる -->
-    <div class="result-tabs" role="tablist" aria-label="結果のページ">
-      <button type="button" role="tab" data-tab="sheet" aria-selected="true">チェックシート</button>
-      <button type="button" role="tab" data-tab="healing" aria-selected="false">ヒーリング<small id="tab-healing-no"></small></button>
-      <button type="button" role="tab" data-tab="channeling" aria-selected="false">チャネリング<small id="tab-channeling-no"></small></button>
-    </div>
-
     <div class="panel draw-panel" id="draw-panel">
-      <h2>ヒーリング・チャネリング</h2>
-      <p class="lead">1〜33番の中から番号を選ぶと、同じ番号のカードと言葉（カード資料と同じページ）がここに出ます。鑑定士用の記録なので、お客様に渡す印刷・PDF・送る画像には載りません。</p>
+      <h2 id="draw-title">ヒーリング</h2>
+      <p class="lead" id="draw-lead">1〜33の中から好きな数字をお選びください。</p>
       <div class="draw-grid">
         <div class="draw-slot" data-kind="healing">
           <h3>ヒーリング</h3>
+          <div class="pick-inline" id="draw-healing-grid"></div>
           <div class="draw-no" id="draw-healing-no" role="button" tabindex="0">―</div>
-          <button class="btn primary" id="btn-draw-healing">ヒーリングの番号を選ぶ</button>
-          <div class="slide-inline" id="draw-healing-slide"></div>
+          <button class="btn primary" id="btn-draw-healing">数字を選び直す</button>
+          <button type="button" class="btn small ghost" id="draw-healing-view" hidden>カードと言葉を見る</button>
         </div>
         <div class="draw-slot" data-kind="channeling">
           <h3>チャネリング</h3>
+          <div class="pick-inline" id="draw-channeling-grid"></div>
           <div class="draw-no" id="draw-channeling-no" role="button" tabindex="0">―</div>
-          <button class="btn primary" id="btn-draw-channeling">チャネリングの番号を選ぶ</button>
-          <div class="slide-inline" id="draw-channeling-slide"></div>
+          <button class="btn primary" id="btn-draw-channeling">数字を選び直す</button>
+          <button type="button" class="btn small ghost" id="draw-channeling-view" hidden>カードと言葉を見る</button>
         </div>
       </div>
     </div>
@@ -860,8 +913,8 @@
     </div>
   </div>
   <textarea id="send-text" rows="12" readonly></textarea>
-  <p class="send-done" id="send-done" aria-live="polite"></p>
   <div class="msg-actions">
+    <p class="send-done" id="send-done" aria-live="polite"></p>
     <button class="btn small" id="send-share" hidden>共有メニューで送る</button>
     <a class="btn small" id="send-line" target="_blank" rel="noopener">LINE で送る</a>
     <a class="btn small" id="send-mail" target="_blank" rel="noopener">メールで送る</a>
@@ -873,8 +926,8 @@
 <!-- 番号を選ぶ（1〜33） -->
 <dialog class="picker" id="picker" aria-labelledby="picker-title">
   <div class="picker-head">
-    <h2 id="picker-title">番号を選ぶ</h2>
-    <button class="btn small ghost" id="picker-clear">選んだ番号を外す</button>
+    <h2 id="picker-title">1〜33の中から好きな数字をお選びください。</h2>
+    <button class="btn small ghost" id="picker-clear">選んだ数字を外す</button>
     <button class="btn small" id="picker-close">閉じる</button>
   </div>
   <div class="picker-grid" id="picker-grid"></div>
@@ -1763,6 +1816,24 @@ function cardShort(c) {
   const m = meaningOf(c.no);
   return (m && (m.keyword || m.messages[0])) || c.title;
 }
+// カード資料で名前の下に書いてある短い言葉（例：Peace → 平和）。資料に無いカードは出さない
+function cardWords(c) {
+  const m = c && meaningOf(c.no);
+  return (m && m.keyword) || "";
+}
+// 「20 Peace 平和」の形。値は決まった文字だけなので、そのまま HTML にできる
+function cardNameHTML(no) {
+  const c = deckCard(no);
+  if (!c) return "";
+  const w = cardWords(c);
+  return `<span class="card-name"><span class="n">${c.no}</span><span class="t">${escapeHtml(c.title)}</span>${w ? `<span class="ja">${escapeHtml(w)}</span>` : ""}</span>`;
+}
+// 文字だけの形。タブは短く（番号と英語名）、記録の一覧ではカードの言葉も付ける
+function cardNameText(no, withWords) {
+  const c = deckCard(no);
+  if (!c) return "";
+  return `${c.no} ${c.title}` + (withWords && cardWords(c) ? `　${cardWords(c)}` : "");
+}
 function cardKana(c) { const m = meaningOf(c.no); return (m && m.kana) || ""; }
 // カード資料（会員ページの PDF）。1ページ目は説明なので、カード n は n+1 ページ目
 const CARD_PDF = "https://spiritualcoordinator.com/member02/wp-content/uploads/2022/01/sc-card.pdf";
@@ -1779,7 +1850,7 @@ function slideHTML(c) {
 function openSlide(no, label) {
   const c = deckCard(no);
   if (!c) return;
-  $("slide-head").textContent = `${label ? label + "　" : ""}${c.no}番`;
+  $("slide-head").textContent = `${label ? label + "　" : ""}${cardNameText(c.no)}`;
   $("slide-body").innerHTML = slideHTML(c);
   $("slide-pdf").href = `${CARD_PDF}#page=${c.no + 1}`;
   const dlg = $("slide-dlg");
@@ -1790,14 +1861,10 @@ $("slide-close").addEventListener("click", closeSlide);
 $("slide-dlg").addEventListener("click", e => { if (e.target === $("slide-dlg")) closeSlide(); });
 let pickerDone = null;
 function openPicker(title, current, onPick) {
+  // 頭で考えないように、数字だけを並べる（カード名やキーワードは出さない）
   $("picker-title").textContent = title;
-  const other = { [state.draws.healing]: "ヒーリング", [state.draws.channeling]: "チャネリング" };
   $("picker-grid").innerHTML = DECK.map(c => `
-    <button type="button" class="pick" data-no="${c.no}" aria-pressed="${c.no === current}">
-      <span class="pk"><b>${c.no}</b>${cardKana(c) ? `<span class="kana">${escapeHtml(cardKana(c))}</span>` : ""}</span>
-      <span class="msg">${escapeHtml(cardShort(c))}</span>
-      ${other[c.no] && c.no !== current ? `<span class="tag">${other[c.no]}で選択中</span>` : ""}
-    </button>`).join("");
+    <button type="button" class="pick num-only" data-no="${c.no}" aria-pressed="${c.no === current}">${c.no}</button>`).join("");
   $("picker-clear").hidden = !current;
   pickerDone = onPick;
   const dlg = $("picker");
@@ -1824,18 +1891,19 @@ $("picker").addEventListener("click", e => { if (e.target === $("picker")) close
 // ---------- 結果のタブ ----------
 function setResultTab(tab) {
   $("screen-result").dataset.tab = tab;
+  if (tab !== "sheet") { $("draw-title").textContent = DRAW_KINDS[tab]; renderDraws(); }
   document.querySelectorAll(".result-tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
 }
 document.querySelectorAll(".result-tabs button").forEach(b => b.addEventListener("click", () => {
   setResultTab(b.dataset.tab);
-  window.scrollTo(0, 0);
-  // まだ番号を選んでいなければ、すぐ選べるようにする
-  if (b.dataset.tab !== "sheet" && !state.draws[b.dataset.tab] && !viewOnly) chooseCard(b.dataset.tab);
+  // タブのすぐ下から見えるように（ページのいちばん上には戻さない）
+  const top = document.querySelector(".result-tabs").getBoundingClientRect().top;
+  if (top < 0) document.querySelector(".result-tabs").scrollIntoView({ block: "start" });
 }));
 
 function chooseCard(kind) {
   if (viewOnly) return;
-  openPicker(`${DRAW_KINDS[kind]}の番号を選ぶ`, state.draws[kind] || 0, no => {
+  openPicker("1〜33の中から好きな数字をお選びください。", state.draws[kind] || 0, no => {
     if (no) state.draws[kind] = no; else delete state.draws[kind];
     save();
     renderDraws();
@@ -1847,18 +1915,34 @@ function renderDraws() {
   const d = state.draws || (state.draws = {});
   ["healing", "channeling"].forEach(kind => {
     const card = deckCard(d[kind]);
-    $(`draw-${kind}-no`).innerHTML = card ? `${card.no}<small>番</small>` : "―";
-    $(`draw-${kind}-slide`).innerHTML = card ? slideHTML(card) : "";
-    $(`s-${kind}`).innerHTML = card ? `<b>${card.no}番</b><span></span>` : "";
-    if (card) $(`s-${kind}`).querySelector("span").textContent = cardMessage(card);
+    $(`draw-${kind}-no`).innerHTML = card ? cardNameHTML(card.no) : "―";
+    $(`draw-${kind}-view`).hidden = !card;   // カードと言葉は、押したときだけ小窓で出す
+    $(`s-${kind}`).innerHTML = card ? cardNameHTML(card.no) : "";   // シートには番号と英語名だけ（説明文は載せない）
     $(`btn-draw-${kind}`).disabled = viewOnly;
-    $(`btn-draw-${kind}`).textContent = `${DRAW_KINDS[kind]}の番号を${d[kind] ? "選び直す" : "選ぶ"}`;
+    $(`btn-draw-${kind}`).textContent = "数字を選び直す";
+    // まだ選んでいなければ数字だけを並べ、選んだら番号とカード・言葉を出す
+    $(`draw-${kind}-grid`).innerHTML = card || viewOnly ? "" : DECK.map(c =>
+      `<button type="button" class="pick num-only" data-no="${c.no}">${c.no}</button>`).join("");
+    $(`draw-${kind}-no`).hidden = !card;
+    $(`btn-draw-${kind}`).hidden = !card;
   });
   $("s-draws").hidden = !d.healing && !d.channeling;
-  ["healing", "channeling"].forEach(kind => { $(`tab-${kind}-no`).textContent = d[kind] ? d[kind] + "番" : ""; });
+  ["healing", "channeling"].forEach(kind => { $(`tab-${kind}-no`).textContent = d[kind] ? cardNameText(d[kind]) : ""; });
+  const tab = $("screen-result").dataset.tab;
+  // 届いた結果を見ているだけのとき（選べない）は、まだ選ばれていないことだけ伝える
+  if (tab && tab !== "sheet") $("draw-lead").textContent = d[tab] ? "" : viewOnly ? "まだ選ばれていません。" : "1〜33の中から好きな数字をお選びください。";
 }
 ["healing", "channeling"].forEach(kind => {
+  $(`draw-${kind}-grid`).addEventListener("click", e => {
+    const b = e.target.closest(".pick");
+    if (!b || viewOnly) return;
+    state.draws[kind] = Number(b.dataset.no);
+    save();
+    renderDraws();
+    if (kitMode && !viewOnly) sendResult(scores());
+  });
   $(`btn-draw-${kind}`).addEventListener("click", () => chooseCard(kind));
+  $(`draw-${kind}-view`).addEventListener("click", () => { if (state.draws[kind]) openSlide(state.draws[kind], DRAW_KINDS[kind]); });
   $(`draw-${kind}-no`).addEventListener("click", () => chooseCard(kind));   // 番号を押しても選べる
   $(`draw-${kind}-no`).addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); chooseCard(kind); } });
 });
@@ -2111,7 +2195,7 @@ ${fonts}
 ${styles}
 <style>body{background:#fff;background-image:none;margin:0}main{max-width:none;padding:0}.sheet{box-shadow:none;margin:0 auto}
 .sheet .w{background-color:transparent!important;box-shadow:none!important}.sheet [contenteditable]:empty::before,.sheet [data-ph]:empty::before{content:""}
-.pick-date,.next-status,.fs-prev,#btn-fs-card,#s-draws,.fs-channel{display:none!important}
+.pick-date,.next-status,.fs-prev,#btn-fs-card,#s-draws,.fs-channel,.fs-healcard{display:none!important}
 @media screen{body{padding:16px}.sheet{max-width:${PAGE_W}px}}
 .print-tip{max-width:${PAGE_W}px;margin:0 auto 12px;padding:8px 12px;border-radius:8px;background:#FDEEF4;color:#6B3E8A;font-size:13px}
 @media print{.print-tip{display:none}}</style></head>
@@ -2562,7 +2646,10 @@ function addFollow(from) {
   keep.forEach(k => { if (from.info && from.info[k]) info[k] = from.info[k]; });
   // まだ「次」のシートがあるなら、それを開く
   const day = info.date;
-  const exist = clients.find(x => x.id !== from.id && seriesOf(x) === seriesOf(from) && sessionDay(x) === day);
+  // その日の「次」のシート（from より後の回）がもうあれば、それを開く
+  const fromC = clients.find(x => x.id === from.id) || from;
+  const exist = clients.find(x => x.id !== from.id && seriesOf(x) === seriesOf(from) && sessionDay(x) === day &&
+                                  visitNo(x) > visitNo(fromC));
   if (exist) return openClient(exist);
   const c = clientPart(Object.assign(freshState(), {
     id: newClientId(), kind: "follow", seriesId: seriesOf(from), info, follow: { time: at.slice(11, 16) }
@@ -2577,6 +2664,8 @@ function prevSession() {
 }
 function showFollow() {
   const f = state.follow || (state.follow = {});
+  // 前の版で自動で入れていた長い説明（「〜といいですよ」など）は消す。手で書いたものは残す
+  if (f.card && f.message && f.message === cardMessage(deckCard(f.card) || { no: 0, title: "" })) { f.message = ""; save(); }
   $("fs-name").textContent = state.info.name || "";
   $("fs-date").textContent = formatDate(state.info.date) + (f.time ? " " + f.time : "");
   $("fs-visit").textContent = visitNo(clients.find(c => c.id === state.id) || state) || 2;
@@ -2587,6 +2676,7 @@ function showFollow() {
     `<button type="button" aria-pressed="${(f.themes || []).includes(t)}">${t}</button>`).join("");
   document.querySelectorAll("#fs-marks button").forEach(b => b.setAttribute("aria-checked", String(f.mark === b.dataset.mark)));
   renderFollowCard();
+  renderFollowHeal();
   renderScale();
   // 前回決めたこと（1回目ならチェックシートの「理想・ビジョン」「次回までのチャレンジ」）
   const p = prevSession();
@@ -2616,7 +2706,7 @@ function pvRows(rows) {
 }
 function cardLine(no) {
   const c = deckCard(no);
-  return c ? `${c.no}番　${cardMessage(c)}` : "";
+  return cardNameText(no, true);
 }
 function prevSheetHTML(c) {
   const info = c.info || {}, n = c.notes || {};
@@ -2629,7 +2719,7 @@ function prevSheetHTML(c) {
     return head + `<div class="pv-grid">
       <div>${pvRows([...base, ["お悩み・課題", info.concern],
         ["診断結果", done ? `${total} / ${AXES.length * MAX_PER_AXIS} 点（${list.map(x => x.label + x.score).join("・")}）` : "（チェックの途中）"],
-        ["ヒーリング", cardLine((c.draws || {}).healing)], ["チャネリング", cardLine((c.draws || {}).channeling)]])}</div>
+        ["ヒーリング", cardNameText((c.draws || {}).healing, true)], ["チャネリング", cardNameText((c.draws || {}).channeling, true)]])}</div>
       <div class="pv-chart"><svg viewBox="0 0 400 380" role="img" aria-label="前回の六芒星チャート">${chartSVG(list)}</svg></div>
     </div>` + pvRows([["理想・ビジョン", [n.dream, n.vision].filter(Boolean).join("\n")], ["次回までのチャレンジ", n.challenge], ["次回ご予約日", n.next]]);
   }
@@ -2639,6 +2729,7 @@ function prevSheetHTML(c) {
     ["目標達成", [f.mark, f.goalPt ? f.goalPt + " 点" : ""].filter(Boolean).join("　")],
     ["気づき・感想", f.insight],
     ["次回までの目標", f.goal],
+    ["ヒーリング", cardNameText(f.healCard, true)],
     ["Negative", (f.before || f.after) ? `ヒーリング前 ${f.before || "―"} 点 → ヒーリング後 ${f.after || "―"} 点` : ""],
     ["次回までの挑戦", [0, 1, 2, 3, 4].map(i => f["ch" + i]).filter(Boolean).map(x => "✿ " + x).join("\n")],
     ["チャネリング", [cardLine(f.card), f.message && f.message !== cardMessage(deckCard(f.card) || { no: 0, title: "" }) ? f.message : ""].filter(Boolean).join("\n")],
@@ -2669,10 +2760,15 @@ $("prev-tabs").addEventListener("click", e => {
   renderPrevSheet();
 });
 $("btn-open-prev").addEventListener("click", () => { if (prevViewId) switchClient(prevViewId); });
+function renderFollowHeal() {
+  const c = deckCard((state.follow || {}).healCard);
+  $("fs-heal-no").innerHTML = c ? cardNameHTML(c.no) : "";
+  $("btn-fs-heal").textContent = c ? "選び直す" : "ヒーリングの数字を選ぶ";
+}
 function renderFollowCard() {
   const c = deckCard((state.follow || {}).card);
-  $("fs-card-no").textContent = c ? c.no + "番" : "";
-  $("btn-fs-card").textContent = c ? "選び直す" : "番号を選ぶ";
+  $("fs-card-no").innerHTML = c ? cardNameHTML(c.no) : "";
+  $("btn-fs-card").textContent = c ? "選び直す" : "数字を選ぶ";
 }
 function renderScale() {
   const f = state.follow || {};
@@ -2727,16 +2823,19 @@ $("fs-marks").addEventListener("click", e => {
   document.querySelectorAll("#fs-marks button").forEach(x => x.setAttribute("aria-checked", String(state.follow.mark === x.dataset.mark)));
   save();
 });
+$("btn-fs-heal").addEventListener("click", () => {
+  openPicker("1〜33の中から好きな数字をお選びください。", state.follow.healCard || 0, no => {
+    state.follow.healCard = no || undefined;
+    renderFollowHeal();
+    save();
+  });
+});
 $("btn-fs-card").addEventListener("click", () => {
-  openPicker("チャネリングの番号を選ぶ", state.follow.card || 0, no => {
+  openPicker("1〜33の中から好きな数字をお選びください。", state.follow.card || 0, no => {
+    // 数字だけで選び、欄には「10 Therapy 治療」の形だけを出す（長い説明やカードの絵は出さない）
     state.follow.card = no || undefined;
     renderFollowCard();
-    const c = deckCard(no);
-    const msg = document.querySelector('#fsheet [data-f="message"]');
-    const meaning = c ? cardMessage(c) : "";
-    if (meaning && !msg.innerText.trim()) { msg.textContent = meaning; state.follow.message = meaning; }
     save();
-    if (no) openSlide(no, "チャネリング");
   });
 });
 $("fs-name").addEventListener("input", () => { state.info.name = $("fs-name").innerText.trim(); save(); });
