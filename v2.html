@@ -247,7 +247,7 @@
   .fs-challenges .fl { color: #E0603A; font-size: 16px; }
   .fs-card { border: 1px solid #333; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px; }
   .fs-card-no { font-size: 22px; font-weight: 700; text-align: center; }
-  .fs-card { flex-wrap: wrap; }
+  .fs-card { flex-wrap: wrap; flex-direction: column; }
   .fs-card .card-name { justify-content: center; }
   #btn-fs-card, #btn-fs-heal { white-space: nowrap; }
   /* 「選び直す」の下に「カードと言葉を見る」（鑑定士の画面だけ。印刷・PDF には出ない） */
@@ -791,7 +791,7 @@
       </div>
       <div class="sheet-foot"><span class="w one" contenteditable="true" id="fs-org" data-ph="所属・鑑定士名（クリックして入力）"></span></div>
     </div>
-    <p class="note">✎ 黄色い欄はクリックして書き込めます。上の「前回決めたこと」は1つ前のシートから自動で出ます。次回予約を入れるとカレンダーに載り、「→ 次回のセッションへ」で続きのシートができます。</p>
+    <p class="note">✎ 黄色い欄はクリックして書き込めます。上の「前回までの用紙」で、これまでの回の内容を見られます。次回予約を入れるとカレンダーに載り、「→ 次回のセッションへ」で続きのシートができます。</p>
   </section>
 
   <!-- 2. カード -->
@@ -2707,8 +2707,9 @@ function showFollow() {
   renderFollowHeal();
   renderScale();
   // 前回決めたこと（1回目ならチェックシートの「理想・ビジョン」「次回までのチャレンジ」）
-  const p = prevSession();
-  $("fs-prev").hidden = !p;
+  // 上に「前回までの用紙」をまるごと出すので、シートの中の小さな「前回決めたこと」は出さない
+  const p = null;
+  $("fs-prev").hidden = true;
   if (p) {
     $("fs-prev-when").textContent = `${visitNo(p)}回目・${shortDay(sessionDay(p))}`;
     const rows = p.kind === "follow"
