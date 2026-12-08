@@ -128,6 +128,7 @@
   .btn.ghost { background: transparent; }
   .btn.small { padding: 4px 12px; font-size: 13px; }
   a.btn { text-decoration: none; color: inherit; }
+  #bgm-mode { max-width: calc(100vw - 210px); }
   #bgm-volume { width: 90px; accent-color: var(--accent); }
   .yt-panel { position: relative; z-index: 1; display: flex; gap: 14px; align-items: center; max-width: 860px; margin: 12px auto 0; padding: 0 16px; }
   .yt-box { flex: none; width: 356px; max-width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border-radius: 12px; overflow: hidden; background: #000; }
@@ -641,11 +642,11 @@
   <div class="bar-actions">
     <label class="toggle">音楽
       <select id="bgm-mode">
-        <option value="yt1">音楽1</option>
-        <option value="yt2">音楽2</option>
-        <option value="yt3">音楽3</option>
-        <option value="yt4">音楽4</option>
-        <option value="yt5">音楽5</option>
+        <option value="yt1">1 金運ヒーリング</option>
+        <option value="yt2">2 覚醒アファメーション</option>
+        <option value="yt3">3 お金を引き寄せる</option>
+        <option value="yt4">4 神浄化</option>
+        <option value="yt5">5 幸運が舞い込む</option>
         <option value="off">オフ</option>
       </select>
     </label>
@@ -1625,11 +1626,11 @@ async function loadOwnSong() {
 
 // ---------- 音楽：YouTube の埋め込み（5曲から選ぶ） ----------
 const YT_TRACKS = {
-  yt1: { name: "音楽1", list: "PL2PFYdaXggFrWT8bWCcTeW0NeJDnRsx81" },
-  yt2: { name: "音楽2", video: "BL2Cr5POqeU" },
-  yt3: { name: "音楽3", video: "sz7aG9PmxFo" },
-  yt4: { name: "音楽4", video: "rDKl_Yf8v78" },
-  yt5: { name: "音楽5", video: "K_jdmd9XScs" }
+  yt1: { name: "極上金運ヒーリング", list: "PL2PFYdaXggFrWT8bWCcTeW0NeJDnRsx81" },
+  yt2: { name: "寝てる間に覚醒する最強アファメーション", video: "BL2Cr5POqeU" },
+  yt3: { name: "お金を引き寄せるアファメーション", video: "sz7aG9PmxFo" },
+  yt4: { name: "神浄化　流すだけで運気上がる", video: "rDKl_Yf8v78" },
+  yt5: { name: "自然と幸運舞い込む究極アファメーション", video: "K_jdmd9XScs" }
 };
 let ytApi = null, ytPlayer = null;
 function loadYouTubeApi() {
