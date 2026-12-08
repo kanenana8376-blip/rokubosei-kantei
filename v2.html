@@ -129,14 +129,41 @@
   .btn.small { padding: 4px 12px; font-size: 13px; }
   a.btn { text-decoration: none; color: inherit; }
   #bgm-mode { max-width: calc(100vw - 210px); }
+  .music-btn { display: inline-block; max-width: calc(100vw - 180px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .music-dlg { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 16px; background: #fff; color: var(--ink); }
+  .music-dlg::backdrop { background: rgba(20, 15, 10, .5); }
+  .music-lead { margin: 10px 16px 0; font-size: 13px; color: var(--muted); }
+  .music-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; padding: 12px 16px 18px; }
+  .music-card { display: flex; flex-direction: column; text-align: left; padding: 0; border: 2px solid var(--line); border-radius: 14px; background: #fff; overflow: hidden; cursor: pointer; font: inherit; color: inherit; }
+  .music-card:hover { border-color: #E3B3CB; }
+  .music-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .music-thumb { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #F7C6D9, #D9C8F5 50%, #BFE3F2); display: grid; place-items: center; }
+  .music-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .music-thumb .no { position: absolute; left: 8px; top: 8px; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--accent); font-weight: 700; display: grid; place-items: center; font-size: 15px; }
+  .music-thumb .playing { position: absolute; right: 8px; top: 8px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; }
+  .music-thumb .icon { font-size: 34px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  .music-name { padding: 8px 10px 10px; font-size: 14px; font-weight: 700; line-height: 1.5; }
+  .music-name small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+  .music-card.off .music-thumb { background: #F1EFF5; }
+  .music-card.off .icon { color: #9A94A8; text-shadow: none; }
+  /* スマホでは、横長の1行ずつにして、6つが1画面に入るように */
+  @media (max-width: 560px) {
+    .music-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .music-card { flex-direction: row; align-items: center; }
+    .music-thumb { flex: none; width: 112px; }
+    .music-thumb .no { width: 22px; height: 22px; font-size: 12px; left: 5px; top: 5px; }
+    .music-thumb .playing { display: none; }
+    .music-card[aria-pressed="true"] .music-name::after { content: "選択中"; display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; }
+    .music-name { padding: 6px 10px; font-size: 13px; }
+  }
   #bgm-volume { width: 90px; accent-color: var(--accent); }
   .yt-panel { position: relative; z-index: 1; display: flex; gap: 14px; align-items: center; max-width: 860px; margin: 12px auto 0; padding: 0 16px; }
-  .yt-box { flex: none; width: 356px; max-width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border-radius: 12px; overflow: hidden; background: #000; }
+  .yt-box { flex: none; width: 356px; max-width: 100%; height: 200px; border-radius: 12px; overflow: hidden; background: #000; }
   .yt-box iframe, .yt-box #yt-player { width: 100%; height: 100%; display: block; border: 0; }
   .yt-info { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
   .yt-info b { color: var(--ink); font-size: 15px; }
   .yt-info .btn { align-self: flex-start; }
-  @media (max-width: 640px) { .yt-panel { flex-direction: column; align-items: stretch; } .yt-box { width: 100%; } }
+  @media (max-width: 640px) { .yt-panel { flex-direction: column; align-items: stretch; } .yt-box { width: 100%; max-width: 356px; margin: 0 auto; } }
   /* 音楽のプレーヤーは、カードの画面のボタンを隠さないようにページのいちばん下に置く */
   .yt-panel { margin: 0 auto 40px; }
   @media (max-width: 640px) { body.reading #yt-goto { display: none; } }
@@ -640,7 +667,8 @@
 <header class="topbar">
   <div class="brand"><img class="brand-icon" id="brand-icon" alt="" width="44" height="44"><span class="brand-text">六芒星<span>鑑定</span></span></div>
   <div class="bar-actions">
-    <label class="toggle">音楽
+    <button type="button" class="btn small music-btn" id="bgm-open" aria-haspopup="dialog">♪ <span id="bgm-now">音楽</span> ▾</button>
+    <label class="toggle" hidden>音楽
       <select id="bgm-mode">
         <option value="yt1">1 金運ヒーリング</option>
         <option value="yt2">2 覚醒アファメーション</option>
@@ -651,7 +679,7 @@
       </select>
     </label>
     <input type="range" id="bgm-volume" min="0" max="100" value="45" aria-label="音楽の音量">
-    <button type="button" class="btn small ghost" id="yt-goto" hidden>♪ プレーヤーへ</button>
+    <button type="button" class="btn small ghost" id="yt-goto" hidden>プレーヤーへ ↓</button>
   </div>
 </header>
 
@@ -940,6 +968,16 @@
     <button class="btn small" id="slide-close">閉じる</button>
   </div>
   <div class="slide-wrap" id="slide-body"></div>
+</dialog>
+
+<!-- 音楽を選ぶ（5曲をカードで並べる） -->
+<dialog class="music-dlg" id="music-dlg" aria-labelledby="music-title">
+  <div class="picker-head">
+    <h2 id="music-title">♪ 音楽を選ぶ</h2>
+    <button class="btn small" id="music-close">閉じる</button>
+  </div>
+  <p class="music-lead">鑑定のあいだに流すヒーリング音楽を選んでください。（YouTube から流れます）</p>
+  <div class="music-grid" id="music-grid"></div>
 </dialog>
 
 <!-- お知らせ・確認（ブラウザの小窓が出ない画面でも使えるように、ページの中に出す） -->
@@ -1626,11 +1664,11 @@ async function loadOwnSong() {
 
 // ---------- 音楽：YouTube の埋め込み（5曲から選ぶ） ----------
 const YT_TRACKS = {
-  yt1: { name: "極上金運ヒーリング", list: "PL2PFYdaXggFrWT8bWCcTeW0NeJDnRsx81" },
-  yt2: { name: "寝てる間に覚醒する最強アファメーション", video: "BL2Cr5POqeU" },
-  yt3: { name: "お金を引き寄せるアファメーション", video: "sz7aG9PmxFo" },
-  yt4: { name: "神浄化　流すだけで運気上がる", video: "rDKl_Yf8v78" },
-  yt5: { name: "自然と幸運舞い込む究極アファメーション", video: "K_jdmd9XScs" }
+  yt1: { short: "金運ヒーリング", name: "極上金運ヒーリング", list: "PL2PFYdaXggFrWT8bWCcTeW0NeJDnRsx81" },
+  yt2: { short: "覚醒アファメーション", name: "寝てる間に覚醒する最強アファメーション", video: "BL2Cr5POqeU" },
+  yt3: { short: "お金を引き寄せる", name: "お金を引き寄せるアファメーション", video: "sz7aG9PmxFo" },
+  yt4: { short: "神浄化", name: "神浄化　流すだけで運気上がる", video: "rDKl_Yf8v78" },
+  yt5: { short: "幸運が舞い込む", name: "自然と幸運舞い込む究極アファメーション", video: "K_jdmd9XScs" }
 };
 let ytApi = null, ytPlayer = null;
 function loadYouTubeApi() {
@@ -1688,8 +1726,36 @@ function ytStop() {
   $("yt-panel").hidden = true;
   $("yt-goto").hidden = true;
 }
+// 音楽を選ぶ画面
+function renderMusicNow() {
+  const t = YT_TRACKS[state.bgmMode];
+  $("bgm-now").textContent = t ? `${state.bgmMode.slice(2)} ${t.short}` : "音楽なし";
+}
+function openMusic() {
+  const cards = Object.entries(YT_TRACKS).map(([k, t]) => {
+    const thumb = t.video ? `<img src="https://i.ytimg.com/vi/${t.video}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">` : "";
+    return `<button type="button" class="music-card" data-key="${k}" aria-pressed="${state.bgmMode === k}">
+      <span class="music-thumb"><span class="icon">♪</span>${thumb}<span class="no">${k.slice(2)}</span>${state.bgmMode === k ? '<span class="playing">選択中</span>' : ""}</span>
+      <span class="music-name">${escapeHtml(t.name)}${t.list ? "<small>何曲か続けて流れます</small>" : ""}</span></button>`;
+  }).join("") + `<button type="button" class="music-card off" data-key="off" aria-pressed="${state.bgmMode === "off"}">
+      <span class="music-thumb"><span class="icon">🔇</span>${state.bgmMode === "off" ? '<span class="playing">選択中</span>' : ""}</span>
+      <span class="music-name">音楽なし<small>音楽を流さずに鑑定します</small></span></button>`;
+  $("music-grid").innerHTML = cards;
+  const d = $("music-dlg"); if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+}
+$("bgm-open").addEventListener("click", openMusic);
+$("music-close").addEventListener("click", () => $("music-dlg").close());
+$("music-dlg").addEventListener("click", e => { if (e.target === $("music-dlg")) $("music-dlg").close(); });
+$("music-grid").addEventListener("click", e => {
+  const b = e.target.closest(".music-card");
+  if (!b) return;
+  $("music-dlg").close();
+  const sel = $("bgm-mode");
+  sel.value = b.dataset.key;
+  sel.dispatchEvent(new Event("change"));
+});
 $("yt-goto").addEventListener("click", () => $("yt-panel").scrollIntoView({ behavior: "smooth", block: "center" }));
-$("yt-stop").addEventListener("click", () => { state.bgmMode = "off"; $("bgm-mode").value = "off"; save(); bgmStop(); });
+$("yt-stop").addEventListener("click", () => { state.bgmMode = "off"; $("bgm-mode").value = "off"; renderMusicNow(); save(); bgmStop(); });
 
 let ytKey = null;   // いまプレーヤーに入っている曲
 async function bgmStart() {
@@ -2148,6 +2214,7 @@ $("intro-img").src = cardImage(31);
 
 $("bgm-mode").addEventListener("change", async e => {
   state.bgmMode = e.target.value;
+  renderMusicNow();
   save();
   bgmStart();
 });
@@ -3185,6 +3252,7 @@ if (savedClients) {
 if (!YT_TRACKS[state.bgmMode] && state.bgmMode !== "off") state.bgmMode = "yt1";
 $("bgm-mode").value = state.bgmMode;
 $("bgm-volume").value = String(state.bgmVolume);
+renderMusicNow();
 fillInfo();
 refreshResume();
 renderClientTabs();
