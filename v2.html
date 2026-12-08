@@ -129,6 +129,17 @@
   .btn.small { padding: 4px 12px; font-size: 13px; }
   a.btn { text-decoration: none; color: inherit; }
   #bgm-volume { width: 90px; accent-color: var(--accent); }
+  .yt-panel { position: relative; z-index: 1; display: flex; gap: 14px; align-items: center; max-width: 860px; margin: 12px auto 0; padding: 0 16px; }
+  .yt-box { flex: none; width: 356px; max-width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border-radius: 12px; overflow: hidden; background: #000; }
+  .yt-box iframe, .yt-box #yt-player { width: 100%; height: 100%; display: block; border: 0; }
+  .yt-info { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+  .yt-info b { color: var(--ink); font-size: 15px; }
+  .yt-info .btn { align-self: flex-start; }
+  @media (max-width: 640px) { .yt-panel { flex-direction: column; align-items: stretch; } .yt-box { width: 100%; } }
+  /* 音楽のプレーヤーがあるときは、カードの画面でその分カードを小さくする */
+  .yt-panel { margin: 0 auto 40px; }
+  @media (max-width: 640px) { body.reading #yt-goto { display: none; } }
+  @media print { .yt-panel { display: none !important; } }
   .btn:disabled { opacity: .45; cursor: default; }
 
   /* ---------- お客様の切り替え ---------- */
@@ -630,13 +641,16 @@
   <div class="bar-actions">
     <label class="toggle">音楽
       <select id="bgm-mode">
-        <option value="healing">ヒーリング</option>
-        <option value="own">自分の曲</option>
+        <option value="yt1">音楽1</option>
+        <option value="yt2">音楽2</option>
+        <option value="yt3">音楽3</option>
+        <option value="yt4">音楽4</option>
+        <option value="yt5">音楽5</option>
         <option value="off">オフ</option>
       </select>
     </label>
     <input type="range" id="bgm-volume" min="0" max="100" value="45" aria-label="音楽の音量">
-    <input type="file" id="bgm-file" accept="audio/*" hidden>
+    <button type="button" class="btn small ghost" id="yt-goto" hidden>♪ プレーヤーへ</button>
   </div>
 </header>
 
@@ -907,6 +921,15 @@
     </div>
   </section>
 </main>
+<!-- 音楽：YouTube の正式な埋め込みプレーヤーで流す（音を取り出したりはしない） -->
+<div class="yt-panel" id="yt-panel" hidden>
+  <div class="yt-box"><div id="yt-player"></div></div>
+  <div class="yt-info">
+    <b id="yt-name">音楽</b>
+    <span>YouTube から流れています。音が出ないときは、▶ を押してください。</span>
+    <button type="button" class="btn small ghost" id="yt-stop">音楽を止める</button>
+  </div>
+</div>
 
 <!-- 選んだ番号のカードと言葉（カード資料 sc-card.pdf の同じページと同じ形） -->
 <dialog class="slide-dlg" id="slide-dlg" aria-labelledby="slide-title">
@@ -1437,7 +1460,7 @@ const $ = id => document.getElementById(id);
 let state = freshState();
 
 function freshState() {
-  return { info: {}, answers: Array(CARDS.length).fill(null), index: 0, notes: {}, kind: "check", follow: {}, bgmMode: "healing", bgmVolume: 45, draws: {} };
+  return { info: {}, answers: Array(CARDS.length).fill(null), index: 0, notes: {}, kind: "check", follow: {}, bgmMode: "yt1", bgmVolume: 45, draws: {} };
 }
 
 // ---------- 保存（このブラウザだけ。使えない環境でも動く） ----------
@@ -1600,8 +1623,62 @@ async function loadOwnSong() {
   return ownSong;
 }
 
+// ---------- 音楽：YouTube の埋め込み（5曲から選ぶ） ----------
+const YT_TRACKS = {
+  yt1: { name: "音楽1", video: "BL2Cr5POqeU" },
+  yt2: { name: "音楽2", list: "PL2PFYdaXggFrWT8bWCcTeW0NeJDnRsx81" },
+  yt3: { name: "音楽3", video: "sz7aG9PmxFo" },
+  yt4: { name: "音楽4", video: "rDKl_Yf8v78" },
+  yt5: { name: "音楽5", video: "K_jdmd9XScs" }
+};
+let ytApi = null, ytPlayer = null;
+function loadYouTubeApi() {
+  if (!ytApi) ytApi = new Promise(ok => {
+    if (window.YT && window.YT.Player) return ok(window.YT);
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (prev) prev(); ok(window.YT); };
+    const sc = document.createElement("script");
+    sc.src = "https://www.youtube.com/iframe_api";
+    sc.onerror = () => { ytApi = null; ok(null); };
+    document.head.appendChild(sc);
+  });
+  return ytApi;
+}
+async function ytStart(key) {
+  const t = YT_TRACKS[key];
+  if (!t) return;
+  $("yt-panel").hidden = false;
+  $("yt-goto").hidden = false;
+  $("yt-name").textContent = t.name;
+  const YT = await loadYouTubeApi();
+  if (!YT) { $("yt-name").textContent = t.name + "（インターネットにつながっていないため流せません）"; return; }
+  if (state.bgmMode !== key) return;   // 待っている間に選び直されたとき
+  const vars = { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, loop: 1 };
+  if (t.list) { vars.listType = "playlist"; vars.list = t.list; } else vars.playlist = t.video;
+  if (/^https?:$/.test(location.protocol)) vars.origin = location.origin;
+  if (ytPlayer) { try { ytPlayer.destroy(); } catch (e) {} ytPlayer = null; }
+  const box = $("yt-panel").querySelector(".yt-box");
+  box.innerHTML = '<div id="yt-player"></div>';   // 毎回まっさらな場所に作り直す
+  ytPlayer = new YT.Player("yt-player", {
+    videoId: t.video || undefined, playerVars: vars,
+    events: {
+      onReady: e => { e.target.setVolume(Number(state.bgmVolume)); e.target.playVideo(); },
+      onError: () => { $("yt-name").textContent = t.name + "（この動画はここでは流せません。別の音楽を選んでください）"; }
+    }
+  });
+}
+function ytStop() {
+  if (ytPlayer) { try { ytPlayer.destroy(); } catch (e) {} ytPlayer = null; }
+  $("yt-panel").querySelector(".yt-box").innerHTML = '<div id="yt-player"></div>';
+  $("yt-panel").hidden = true;
+  $("yt-goto").hidden = true;
+}
+$("yt-goto").addEventListener("click", () => $("yt-panel").scrollIntoView({ behavior: "smooth", block: "center" }));
+$("yt-stop").addEventListener("click", () => { state.bgmMode = "off"; $("bgm-mode").value = "off"; save(); bgmStop(); });
+
 async function bgmStart() {
   bgmStop();
+  if (YT_TRACKS[state.bgmMode]) { ytStart(state.bgmMode); return; }
   if (state.bgmMode === "off" || !bgmSetup()) return;
   if (bgm.ctx.state === "suspended") bgm.ctx.resume();
   bgm.running = true;
@@ -1626,6 +1703,7 @@ async function bgmStart() {
   bgm.el.play().catch(() => {});
 }
 function bgmStop() {
+  ytStop();
   bgm.running = false;
   clearInterval(bgm.timer);
   bgm.timer = null;
@@ -2050,29 +2128,14 @@ $("intro-img").src = cardImage(31);
 $("bgm-mode").addEventListener("change", async e => {
   state.bgmMode = e.target.value;
   save();
-  if (state.bgmMode === "own") $("bgm-file").click();   // 曲を選ぶ（選び直し）
-  bgmStart();
-});
-$("bgm-file").addEventListener("change", async e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  ownSong = { blob: file, name: file.name };
-  await idb("readwrite", s => s.put(ownSong, "bgm"));
-  state.bgmMode = "own";
-  $("bgm-mode").value = "own";
-  showOwnSongName();
-  save();
   bgmStart();
 });
 $("bgm-volume").addEventListener("input", e => {
   state.bgmVolume = Number(e.target.value);
   setBgmVolume();
+  if (ytPlayer && ytPlayer.setVolume) try { ytPlayer.setVolume(state.bgmVolume); } catch (e) {}
   save();
 });
-async function showOwnSongName() {
-  const song = await loadOwnSong();
-  $("bgm-mode").querySelector('option[value="own"]').textContent = song ? "自分の曲（" + song.name + "）" : "自分の曲を選ぶ…";
-}
 
 $("btn-start").addEventListener("click", () => {
   readInfo();
@@ -3097,9 +3160,10 @@ if (savedClients) {
   if (!state.id) state.id = newClientId();
   clients = [clientPart(state)];
 }
+// 以前の「ヒーリング」「自分の曲」は、音楽1 にする
+if (!YT_TRACKS[state.bgmMode] && state.bgmMode !== "off") state.bgmMode = "yt1";
 $("bgm-mode").value = state.bgmMode;
 $("bgm-volume").value = String(state.bgmVolume);
-showOwnSongName();
 fillInfo();
 refreshResume();
 renderClientTabs();
