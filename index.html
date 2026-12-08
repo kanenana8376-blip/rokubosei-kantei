@@ -1659,7 +1659,20 @@ async function ytStart(key) {
   if (ytPlayer) { try { ytPlayer.destroy(); } catch (e) {} ytPlayer = null; }
   const box = $("yt-panel").querySelector(".yt-box");
   box.innerHTML = '<div id="yt-player"></div>';   // 毎回まっさらな場所に作り直す
-  ytPlayer = new YT.Player("yt-player", {
+  // 再生リストは、YouTube の標準の再生リスト埋め込み（videoseries）で開く
+  let target = "yt-player";
+  if (t.list) {
+    const q = new URLSearchParams({ list: t.list, enablejsapi: "1", autoplay: "1", playsinline: "1", loop: "1", rel: "0" });
+    if (vars.origin) q.set("origin", vars.origin);
+    box.innerHTML = `<iframe id="yt-player" src="https://www.youtube.com/embed/videoseries?${q}" allow="autoplay; encrypted-media" allowfullscreen title="${t.name}"></iframe>`;
+    target = $("yt-player");
+  }
+  ytPlayer = new YT.Player(target, t.list ? {
+    events: {
+      onReady: e => { e.target.setVolume(Number(state.bgmVolume)); e.target.playVideo(); },
+      onError: () => { $("yt-name").innerHTML = escapeHtml(t.name) + `（この再生リストはここでは流せません。<a href="https://www.youtube.com/playlist?list=${t.list}" target="_blank" rel="noopener">YouTube で開く</a>）`; }
+    }
+  } : {
     videoId: t.video || undefined, playerVars: vars,
     events: {
       onReady: e => { e.target.setVolume(Number(state.bgmVolume)); e.target.playVideo(); },
