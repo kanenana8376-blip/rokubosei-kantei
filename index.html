@@ -1668,6 +1668,7 @@ async function ytStart(key) {
   });
 }
 function ytStop() {
+  ytKey = null;
   if (ytPlayer) { try { ytPlayer.destroy(); } catch (e) {} ytPlayer = null; }
   $("yt-panel").querySelector(".yt-box").innerHTML = '<div id="yt-player"></div>';
   $("yt-panel").hidden = true;
@@ -1676,9 +1677,15 @@ function ytStop() {
 $("yt-goto").addEventListener("click", () => $("yt-panel").scrollIntoView({ behavior: "smooth", block: "center" }));
 $("yt-stop").addEventListener("click", () => { state.bgmMode = "off"; $("bgm-mode").value = "off"; save(); bgmStop(); });
 
+let ytKey = null;   // いまプレーヤーに入っている曲
 async function bgmStart() {
+  // 同じ曲がもう入っていれば、最初からにせず、そのまま続けて流す
+  if (YT_TRACKS[state.bgmMode] && ytPlayer && ytKey === state.bgmMode) {
+    try { if (ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== 1) ytPlayer.playVideo(); } catch (e) {}
+    return;
+  }
   bgmStop();
-  if (YT_TRACKS[state.bgmMode]) { ytStart(state.bgmMode); return; }
+  if (YT_TRACKS[state.bgmMode]) { ytKey = state.bgmMode; ytStart(state.bgmMode); return; }
   if (state.bgmMode === "off" || !bgmSetup()) return;
   if (bgm.ctx.state === "suspended") bgm.ctx.resume();
   bgm.running = true;
@@ -2578,7 +2585,7 @@ function escapeHtml(t) {
   return String(t).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 }
 function openClient(c) {
-  bgmStop();
+  // お客様を切り替えても、流れている音楽は止めない
   state = Object.assign(freshState(), sharedPart(state), JSON.parse(JSON.stringify(c)));
   fillInfo();
   refreshResume();
