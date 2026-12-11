@@ -501,6 +501,25 @@
   .scorebox th, .scorebox td { border: 1px solid #333; padding: 5px 8px; }
   .scorebox td { text-align: right; font-variant-numeric: tabular-nums; }
   .axis-list { margin-top: 10px; width: 100%; border-collapse: collapse; }
+  .ck-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .ck-no { margin-left: 6px; color: #777; font-size: 11px; }
+  .chakra-panel { margin-bottom: 16px; }
+  .chakra-panel h2 { font-size: 16px; margin: 0 0 8px; }
+  .ck-now { margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; background: var(--cks); border-left: 6px solid var(--ck); font-size: 15px; }
+  .ck-now b { font-size: 18px; color: var(--ck); margin-right: 6px; }
+  .ck-now span { font-size: 13px; color: #555; }
+  .ck-now small { margin-left: 6px; color: #777; }
+  .ck-order { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; counter-reset: ck; }
+  .ck-order li { counter-increment: ck; display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 4px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 13px; }
+  .ck-order li::before { content: counter(ck); width: 20px; height: 20px; border-radius: 50%; background: #EEE; color: #555; font-size: 12px; display: grid; place-items: center; }
+  .ck-order li.now { border: 2px solid var(--accent); }
+  .ck-order li.now::before { background: var(--accent); color: #fff; }
+  .ck-order li.done { opacity: .55; }
+  .ck-order li > small { color: #777; font-size: 11px; }
+  .chakra-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--cks); font-weight: 700; }
+  .chakra-chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--ck); }
+  .chakra-chip small { font-weight: 500; color: #666; font-size: 11px; }
+  .ck-lead, .ck-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
   .axis-list td { border: 0; border-bottom: 1px dotted #BBB; padding: 3px 4px; }
   .axis-list td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
   .summary { margin-top: 10px; font-size: 12px; color: #444; }
@@ -568,7 +587,7 @@
   @media print {
     @page { size: A4; margin: 10mm; }
     body { background: #fff; background-image: none; }
-    .prev-sheet, .now-head, .sparkles, .topbar, .client-bar, .cal-panel, .series-bar, .result-actions, .result-tabs, #btn-fs-card, .answers-panel, .note, .draw-panel, #screen-start, #screen-card { display: none !important; }
+    .prev-sheet, .now-head, .chakra-panel, .sparkles, .topbar, .client-bar, .cal-panel, .series-bar, .result-actions, .result-tabs, #btn-fs-card, .answers-panel, .note, .draw-panel, #screen-start, #screen-card { display: none !important; }
     main { padding: 0; max-width: none; }
     .sheet { box-shadow: none; padding: 0 2px; }
     .sheet [contenteditable]:empty::before { content: ""; }
@@ -763,6 +782,7 @@
       <div class="prev-actions"><button class="btn small" id="btn-open-prev">この用紙を開いて直す</button></div>
     </details>
     <h2 class="now-head" id="now-head" hidden>✎ 今回のセッション</h2>
+    <div class="panel chakra-panel" id="fs-chakra-panel"></div>
 
     <div class="sheet fsheet" id="fsheet">
       <div class="fs-title">スピリチュアルコーディネートシート</div>
@@ -875,6 +895,8 @@
       <button class="btn" id="btn-next-session">→ 次回のセッションへ</button>
       <button class="btn ghost" id="btn-new">＋ 次のお客様へ</button>
     </div>
+
+    <div class="panel chakra-panel" id="chakra-panel"></div>
 
     <div class="panel draw-panel" id="draw-panel">
       <h2 id="draw-title">ヒーリング</h2>
@@ -1483,13 +1505,32 @@ const INTRO = "スピリチュアルコーディネータとは　『魂』『�
 // ---------- 六芒星の頂点とカードの対応 ----------
 // 並び順はチェックシートの位置（上から時計回り）。cards を書き換えれば振り分けを変えられる。
 const AXES = [
-  { label: "魂",   short: "魂", cards: [1, 2, 3, 4, 5] },
-  { label: "思考", short: "思", cards: [11, 12, 13, 14, 15] },
-  { label: "体",   short: "体", cards: [26, 27, 28, 29, 30] },
-  { label: "感情", short: "感", cards: [16, 17, 18, 19, 20] },
-  { label: "心",   short: "心", cards: [21, 22, 23, 24, 25] },
-  { label: "意識", short: "意", cards: [6, 7, 8, 9, 10] }
+  { label: "魂",   short: "魂", cards: [1, 2, 3, 4, 5],      chakra: 6 },
+  { label: "思考", short: "思", cards: [11, 12, 13, 14, 15], chakra: 5 },
+  { label: "体",   short: "体", cards: [26, 27, 28, 29, 30], chakra: 1 },
+  { label: "感情", short: "感", cards: [16, 17, 18, 19, 20], chakra: 2 },
+  { label: "心",   short: "心", cards: [21, 22, 23, 24, 25], chakra: 4 },
+  { label: "意識", short: "意", cards: [6, 7, 8, 9, 10],     chakra: 3 }
 ];
+// チャクラ（協会の決まり）：体1赤・感情2オレンジ・意識3黄色・心4緑・思考5青・魂6紫
+const CHAKRA = {
+  1: { color: "#E53935", soft: "#FCDCDC", name: "赤" },
+  2: { color: "#F57C00", soft: "#FDE6CC", name: "オレンジ" },
+  3: { color: "#E0A800", soft: "#FFF3C4", name: "黄色" },
+  4: { color: "#2E9E4F", soft: "#D6F1DE", name: "緑" },
+  5: { color: "#1E7BD8", soft: "#D5E8FA", name: "青" },
+  6: { color: "#8E3BB5", soft: "#EBDBF5", name: "紫" }
+};
+const CIRCLED = ["", "①", "②", "③", "④", "⑤", "⑥"];
+// ヒーリング・チャネリングの順番：点数の低い順（同じ点数ならチャクラの番号の小さい方から）。満点の項目は入れない
+function healOrder(list) {
+  return list.filter(a => a.score < MAX_PER_AXIS)
+    .sort((a, b) => a.score - b.score || a.chakra - b.chakra);
+}
+function chakraChip(ax, extra) {
+  const k = CHAKRA[ax.chakra];
+  return `<span class="chakra-chip${extra ? " " + extra : ""}" style="--ck:${k.color};--cks:${k.soft}"><i></i>${ax.label} ${CIRCLED[ax.chakra]}<small>${k.name}</small></span>`;
+}
 const MAX_PER_AXIS = 5;
 const STORE_KEY = "hexagram-reading-v1";
 const INFO_FIELDS = ["date", "place", "name", "birth", "address", "email", "line", "tel", "concern"];
@@ -1870,7 +1911,7 @@ function answer(yes) {
 // ---------- 3. 結果 ----------
 function scores() {
   return AXES.map(ax => ({
-    label: ax.label, short: ax.short, cards: ax.cards,
+    label: ax.label, short: ax.short, cards: ax.cards, chakra: ax.chakra,
     score: ax.cards.filter(no => state.answers[no - 1] === true).length
   }));
 }
@@ -1906,8 +1947,9 @@ function chartSVG(list) {
   // 頂点ラベル（シートと同じ楕円）
   list.forEach((ax, i) => {
     const [x, y] = pt(i, R + 26);
-    s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="30" ry="15" fill="#DCE7F5"/>`;
-    s += `<text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" font-size="15" text-anchor="middle" fill="#222">${ax.short}</text>`;
+    const k = CHAKRA[ax.chakra] || { color: "#9AB", soft: "#DCE7F5" };
+    s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="31" ry="16" fill="${k.soft}" stroke="${k.color}" stroke-width="2"/>`;
+    s += `<text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" font-size="15" text-anchor="middle" fill="#222">${ax.short}<tspan fill="${k.color}" font-weight="700">${CIRCLED[ax.chakra] || ""}</tspan></text>`;
   });
   return s;
 }
@@ -1924,7 +1966,7 @@ function showResult() {
   $("s-course").textContent = points - total;   // NO の数をコース回数として表示
   $("chart").innerHTML = chartSVG(list);
   $("axis-list").innerHTML = list.map(ax =>
-    `<tr><td>${ax.label}</td><td>${ax.score} / ${MAX_PER_AXIS}</td></tr>`).join("");
+    `<tr><td><span class="ck-dot" style="background:${CHAKRA[ax.chakra].color}"></span>${ax.label}<small class="ck-no">チャクラ${CIRCLED[ax.chakra]}</small></td><td>${ax.score} / ${MAX_PER_AXIS}</td></tr>`).join("");
 
   const hi = Math.max(...list.map(a => a.score));
   const lo = Math.min(...list.map(a => a.score));
@@ -1938,6 +1980,7 @@ function showResult() {
   renderDraws();
   renderAnswers(list);
   save();
+  renderChakraPanel("chakra-panel", clients.find(c => c.id === state.id) || state);
   setResultTab("sheet");
   show("result");
   if (kitMode && !viewOnly) sendResult(list);
@@ -2508,6 +2551,7 @@ async function makeResultImage() {
   g.textAlign = "left";
   list.forEach((ax, i) => {
     const x = 90 + (i % 3) * 250, y = 870 + Math.floor(i / 3) * 62;
+    g.fillStyle = CHAKRA[ax.chakra].color; g.beginPath(); g.arc(x - 14, y - 9, 7, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#333"; g.font = `700 26px ${F}`; g.fillText(ax.label, x, y);
     g.fillStyle = "#C24F60"; g.font = `24px ${F}`;
     g.fillText("●".repeat(ax.score) + "○".repeat(MAX_PER_AXIS - ax.score), x + 64, y);
@@ -2872,13 +2916,49 @@ function showFollow() {
       : '<div><b>（前回のシートに目標・チャレンジの記入はありません）</b></div>';
   }
   renderPrevSheet();
+  renderChakraPanel("fs-chakra-panel", clients.find(c => c.id === state.id) || state);
   show("follow");
+}
+
+// ---------- チャクラ：弱いところから順番にヒーリング・チャネリング ----------
+// その回より前（その回も含む）でいちばん新しいチェックシートの結果から順番を決め、
+// チェックシートの回を1番目として、回ごとに次のチャクラへ進む
+function chakraPlan(c) {
+  let list = seriesList(c);
+  if (!list.includes(c)) list = [c];   // 届いた結果を見ているだけのとき
+  const idx = list.indexOf(c);
+  let base = -1;
+  for (let i = idx; i >= 0; i--) {
+    const x = list[i];
+    if (x.kind !== "follow" && (x.answers || []).every(a => a !== null)) { base = i; break; }
+  }
+  if (base < 0) return null;
+  const order = healOrder(scoresOf(list[base].answers));
+  const step = idx - base;   // チェックシートの回 = 0
+  return { order, step, round: order.length ? Math.floor(step / order.length) + 1 : 1, cur: order.length ? order[step % order.length] : null, baseNo: base + 1 };
+}
+function renderChakraPanel(id, c) {
+  const box = $(id);
+  const plan = chakraPlan(c);
+  if (!plan) { box.hidden = true; return; }
+  box.hidden = false;
+  if (!plan.order.length) {
+    box.innerHTML = `<h2>チャクラ</h2><p class="ck-lead">${plan.baseNo}回目のチェックで、6つすべてが満点でした。</p>`;
+    return;
+  }
+  const curI = plan.step % plan.order.length;
+  const k = CHAKRA[plan.cur.chakra];
+  box.innerHTML = `<h2>チャクラの順番（ヒーリング・チャネリング）</h2>
+    <p class="ck-now" style="--ck:${k.color};--cks:${k.soft}">今回（${visitNo(c)}回目）のチャクラ：<b>${plan.cur.label} ${CIRCLED[plan.cur.chakra]}</b><span>${k.name}</span>${plan.round > 1 ? `<small>（${plan.round}巡目）</small>` : ""}</p>
+    <ol class="ck-order">${plan.order.map((ax, i) =>
+      `<li class="${i === curI ? "now" : i < curI ? "done" : ""}">${chakraChip(ax)}<small>${ax.score}点${i === curI ? "・今回" : i < curI && plan.round === 1 ? "・済み" : ""}</small></li>`).join("")}</ol>
+    <p class="ck-note">${plan.baseNo}回目のチェックシートの点数の低い順です（同じ点数はチャクラの番号の小さい方から。満点の項目は入りません）。この欄は印刷・お客様に送るものには入りません。</p>`;
 }
 
 // ---------- 前回までの用紙を見る ----------
 let prevViewId = null, prevViewFor = null;   // どのセッションを開いているときに、どの用紙を見ているか
 function scoresOf(answers) {
-  return AXES.map(ax => ({ label: ax.label, short: ax.short, score: ax.cards.filter(no => answers[no - 1] === true).length }));
+  return AXES.map(ax => ({ label: ax.label, short: ax.short, chakra: ax.chakra, score: ax.cards.filter(no => answers[no - 1] === true).length }));
 }
 function pvRows(rows) {
   return "<dl>" + rows.map(([k, v]) =>
