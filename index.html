@@ -504,6 +504,28 @@
   .ck-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
   .ck-no { margin-left: 6px; color: #777; font-size: 11px; }
   .chakra-panel { margin-bottom: 16px; }
+  .chakra-panel { padding-top: 0; padding-bottom: 0; }
+  .ck-fold > summary { list-style: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 0; cursor: pointer; }
+  .ck-fold > summary::-webkit-details-marker { display: none; }
+  .ck-sum-title { font-weight: 700; font-size: 16px; }
+  .ck-sum-now { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; background: var(--cks, #F1EFF5); font-size: 14px; }
+  .ck-sum-now i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--ck); }
+  @media (max-width: 380px) { .ck-sum-now small { display: none; } }
+  .ck-sum-now b { color: var(--ck); }
+  .ck-sum-now small { font-size: .9em; color: #666; overflow: hidden; text-overflow: ellipsis; }
+  .ck-sum-hint { margin-left: auto; font-size: 13px; color: var(--accent); font-weight: 700; white-space: nowrap; }
+  .ck-sum-hint::after { content: "▼ 順番を見る"; }
+  .ck-fold[open] .ck-sum-hint::after { content: "▲ とじる"; }
+  .ck-fold[open] { padding-bottom: 14px; }
+  @media (max-width: 560px) {
+    .ck-fold > summary { gap: 6px; flex-wrap: nowrap; }
+    .ck-sum-title { flex: none; }
+    .ck-sum-now { min-width: 0; gap: 4px; white-space: nowrap; overflow: hidden; }
+    .ck-sum-title { font-size: 15px; }
+    .ck-sum-now { font-size: 13px; padding: 3px 10px; }
+    .ck-sum-hint::after { content: "▼ 見る"; }
+    .ck-fold[open] .ck-sum-hint::after { content: "▲ とじる"; }
+  }
   .ck-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
   .ck-head h2 { font-size: 17px; margin: 0; }
   .ck-head span { font-size: 12px; color: var(--muted); }
@@ -2952,18 +2974,23 @@ function chakraPlan(c) {
   const step = idx - base;   // チェックシートの回 = 0
   return { order, step, round: order.length ? Math.floor(step / order.length) + 1 : 1, cur: order.length ? order[step % order.length] : null, baseNo: base + 1 };
 }
+let ckOpen = false;   // チャクラの順番は、押したときだけひらく（ひらいたままにすれば次もひらいて出る）
 function renderChakraPanel(id, c) {
   const box = $(id);
   const plan = chakraPlan(c);
   if (!plan) { box.hidden = true; return; }
   box.hidden = false;
   if (!plan.order.length) {
-    box.innerHTML = `<h2>チャクラ</h2><p class="ck-lead">${plan.baseNo}回目のチェックで、6つすべてが満点でした。</p>`;
+    box.innerHTML = `<details class="ck-fold"${ckOpen ? " open" : ""}><summary><span class="ck-sum-title">チャクラの順番</span><span class="ck-sum-now">6つすべて満点</span><span class="ck-sum-hint"></span></summary>
+      <p class="ck-lead">${plan.baseNo}回目のチェックで、6つすべてが満点でした。</p></details>`;
+    box.querySelector("details").addEventListener("toggle", e => { ckOpen = e.target.open; });
     return;
   }
   const curI = plan.step % plan.order.length;
   const k = CHAKRA[plan.cur.chakra];
-  box.innerHTML = `<div class="ck-head"><h2>チャクラの順番</h2><span>ヒーリング・チャネリング</span></div>
+  box.innerHTML = `<details class="ck-fold"${ckOpen ? " open" : ""}>
+    <summary style="--ck:${k.color};--cks:${k.soft}"><span class="ck-sum-title">チャクラの順番</span>
+      <span class="ck-sum-now"><i></i>今回 <b>${plan.cur.label}</b><small>第${plan.cur.chakra}・${k.name}</small></span><span class="ck-sum-hint"></span></summary>
     <div class="ck-now" style="--ck:${k.color};--cks:${k.soft}">
       <span class="ck-now-label">今回 ${visitNo(c)}回目${plan.round > 1 ? `・${plan.round}巡目` : ""}</span>
       <span class="ck-now-main"><i></i><b>${plan.cur.label}</b><em>第${plan.cur.chakra}チャクラ・${k.name}</em></span>
@@ -2976,7 +3003,8 @@ function renderChakraPanel(id, c) {
         <span class="ck-score">${ax.score}点</span>
         <span class="ck-tag">${st === "now" ? "今回" : st === "done" ? "済み" : ""}</span></li>`;
     }).join("")}</ol>
-    <p class="ck-note">${plan.baseNo}回目のチェックの点数が低い順（同じ点数は第1チャクラから）。印刷・お客様に送るものには入りません。</p>`;
+    <p class="ck-note">${plan.baseNo}回目のチェックの点数が低い順（同じ点数は第1チャクラから）。印刷・お客様に送るものには入りません。</p></details>`;
+  box.querySelector("details").addEventListener("toggle", e => { ckOpen = e.target.open; });
 }
 
 // ---------- 前回までの用紙を見る ----------
