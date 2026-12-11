@@ -504,21 +504,36 @@
   .ck-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
   .ck-no { margin-left: 6px; color: #777; font-size: 11px; }
   .chakra-panel { margin-bottom: 16px; }
-  .chakra-panel h2 { font-size: 16px; margin: 0 0 8px; }
-  .ck-now { margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; background: var(--cks); border-left: 6px solid var(--ck); font-size: 15px; }
-  .ck-now b { font-size: 18px; color: var(--ck); margin-right: 6px; }
-  .ck-now span { font-size: 13px; color: #555; }
-  .ck-now small { margin-left: 6px; color: #777; }
-  .ck-order { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; counter-reset: ck; }
-  .ck-order li { counter-increment: ck; display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 4px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 13px; }
-  .ck-order li::before { content: counter(ck); width: 20px; height: 20px; border-radius: 50%; background: #EEE; color: #555; font-size: 12px; display: grid; place-items: center; }
-  .ck-order li.now { border: 2px solid var(--accent); }
-  .ck-order li.now::before { background: var(--accent); color: #fff; }
-  .ck-order li.done { opacity: .55; }
-  .ck-order li > small { color: #777; font-size: 11px; }
-  .chakra-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--cks); font-weight: 700; }
-  .chakra-chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--ck); }
-  .chakra-chip small { font-weight: 500; color: #666; font-size: 11px; }
+  .ck-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .ck-head h2 { font-size: 17px; margin: 0; }
+  .ck-head span { font-size: 12px; color: var(--muted); }
+  .ck-now { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; padding: 12px 16px; border-radius: 14px; background: var(--cks); border: 2px solid var(--ck); }
+  .ck-now-label { font-size: 12px; font-weight: 700; color: var(--ck); letter-spacing: .05em; }
+  .ck-now-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ck-now-main i { width: 18px; height: 18px; border-radius: 50%; background: var(--ck); flex: none; }
+  .ck-now-main b { font-size: 22px; }
+  .ck-now-main em { font-style: normal; font-size: 14px; color: #555; }
+  .ck-order { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .ck-order li { display: grid; grid-template-columns: 24px 6px minmax(0, 1fr) auto 3.2em; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .ck-order li > i { align-self: stretch; border-radius: 3px; background: var(--ck); }
+  .ck-step { width: 24px; height: 24px; border-radius: 50%; background: #F1EFF5; color: #666; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+  .ck-name { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .ck-name b { font-size: 15px; }
+  .ck-name small { font-size: 12px; color: #777; }
+  .ck-score { font-size: 14px; font-variant-numeric: tabular-nums; color: #555; }
+  .ck-tag { font-size: 12px; font-weight: 700; text-align: center; }
+  .ck-order li.now { border: 2px solid var(--ck); background: var(--cks); }
+  .ck-order li.now .ck-step { background: var(--ck); color: #fff; }
+  .ck-order li.now .ck-tag { color: #fff; background: var(--ck); border-radius: 999px; padding: 2px 0; }
+  .ck-order li.done { opacity: .5; }
+  .ck-order li.done .ck-tag { color: #888; }
+  @media (max-width: 560px) {
+    .ck-order li { gap: 8px; padding: 6px 10px; }
+    .ck-name { flex-direction: column; align-items: flex-start; gap: 0; }
+    .ck-name small { font-size: 11px; }
+    .ck-now { padding: 10px 14px; }
+    .ck-now-main b { font-size: 20px; }
+  }
   .ck-lead, .ck-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
   .axis-list td { border: 0; border-bottom: 1px dotted #BBB; padding: 3px 4px; }
   .axis-list td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
@@ -2948,11 +2963,20 @@ function renderChakraPanel(id, c) {
   }
   const curI = plan.step % plan.order.length;
   const k = CHAKRA[plan.cur.chakra];
-  box.innerHTML = `<h2>チャクラの順番（ヒーリング・チャネリング）</h2>
-    <p class="ck-now" style="--ck:${k.color};--cks:${k.soft}">今回（${visitNo(c)}回目）のチャクラ：<b>${plan.cur.label} ${CIRCLED[plan.cur.chakra]}</b><span>${k.name}</span>${plan.round > 1 ? `<small>（${plan.round}巡目）</small>` : ""}</p>
-    <ol class="ck-order">${plan.order.map((ax, i) =>
-      `<li class="${i === curI ? "now" : i < curI ? "done" : ""}">${chakraChip(ax)}<small>${ax.score}点${i === curI ? "・今回" : i < curI && plan.round === 1 ? "・済み" : ""}</small></li>`).join("")}</ol>
-    <p class="ck-note">${plan.baseNo}回目のチェックシートの点数の低い順です（同じ点数はチャクラの番号の小さい方から。満点の項目は入りません）。この欄は印刷・お客様に送るものには入りません。</p>`;
+  box.innerHTML = `<div class="ck-head"><h2>チャクラの順番</h2><span>ヒーリング・チャネリング</span></div>
+    <div class="ck-now" style="--ck:${k.color};--cks:${k.soft}">
+      <span class="ck-now-label">今回 ${visitNo(c)}回目${plan.round > 1 ? `・${plan.round}巡目` : ""}</span>
+      <span class="ck-now-main"><i></i><b>${plan.cur.label}</b><em>第${plan.cur.chakra}チャクラ・${k.name}</em></span>
+    </div>
+    <ol class="ck-order">${plan.order.map((ax, i) => {
+      const kk = CHAKRA[ax.chakra], st = i === curI ? "now" : i < curI && plan.round === 1 ? "done" : "";
+      return `<li class="${st}" style="--ck:${kk.color};--cks:${kk.soft}">
+        <span class="ck-step">${i + 1}</span><i></i>
+        <span class="ck-name"><b>${ax.label}</b><small>第${ax.chakra}チャクラ・${kk.name}</small></span>
+        <span class="ck-score">${ax.score}点</span>
+        <span class="ck-tag">${st === "now" ? "今回" : st === "done" ? "済み" : ""}</span></li>`;
+    }).join("")}</ol>
+    <p class="ck-note">${plan.baseNo}回目のチェックの点数が低い順（同じ点数は第1チャクラから）。印刷・お客様に送るものには入りません。</p>`;
 }
 
 // ---------- 前回までの用紙を見る ----------
